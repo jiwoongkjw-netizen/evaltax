@@ -1,0 +1,33 @@
+name = "evaltax"
+main = "src/index.ts"
+compatibility_date = "2025-03-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+# D1 — 평가 캐시·보고서 이력
+[[d1_databases]]
+binding = "DB"
+database_name = "evaltax-db"
+database_id = "REPLACE_AFTER_RUNNING_d1:create"
+migrations_dir = "migrations"
+
+# R2 — 보고서 PDF·첨부자료
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "evaltax-assets"
+
+# Static UI
+[assets]
+binding = "UI"
+directory = "ui"
+
+# Non-secret vars
+[vars]
+ENVIRONMENT = "production"
+# api-hub 베이스 URL (HUB_TOKEN은 secret으로 따로 등록)
+HUB_BASE = "https://api-hub.jiwoongkjw.workers.dev"
+
+# Secrets (wrangler secret put으로 등록):
+#   R2_SIGNING_KEY    R2 presigned URL HMAC 키
+#   ADMIN_TOKEN       /admin 보호 (10301140* 규약)
+#   HUB_TOKEN         api-hub HUB 토큰 (admin에서 발급)

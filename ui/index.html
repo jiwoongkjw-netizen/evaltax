@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>평가·양도세 (evaltax)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; max-width: 960px; margin: 0 auto; padding: 24px; background: #faf7f2; color: #222; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  .sub { color: #888; margin-bottom: 18px; }
+  .card { background: #fff; border-radius: 8px; padding: 16px 20px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  label { display: block; margin-top: 8px; font-size: 13px; color: #555; }
+  input, select { width: 100%; padding: 8px; font-size: 14px; box-sizing: border-box; border: 1px solid #ddd; border-radius: 4px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  button { background: #1f6feb; color: #fff; border: 0; padding: 10px 18px; font-size: 14px; border-radius: 4px; cursor: pointer; margin-top: 12px; }
+  button:disabled { background: #999; }
+  pre { background: #f5f5f5; padding: 12px; border-radius: 4px; overflow-x: auto; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { padding: 6px 8px; border-bottom: 1px solid #eee; text-align: left; }
+  td.num { text-align: right; }
+  .status { padding: 4px 10px; border-radius: 12px; font-size: 12px; }
+  .status.ok { background: #e3f3e7; color: #196b2a; }
+  .status.err { background: #fde7e7; color: #a01818; }
+</style>
+</head>
+<body>
+<h1>평가·양도세 (evaltax)</h1>
+<div class="sub">주소 입력 → 자동 자산유형 판별 → 평가 + 세액 시뮬레이션</div>
+
+<div class="card">
+  <label>주소 (도로명·지번 모두 가능) 또는 PNU 19자리</label>
+  <input id="q" placeholder="예: 충남 부여군 초촌면 응평리 437-1  /  평택 비전동 236-22  /  4476045024104370001">
+
+  <div class="row">
+    <div>
+      <label>평가 목적</label>
+      <select id="purpose">
+        <option value="donation">증여세</option>
+        <option value="transfer">양도세</option>
+        <option value="book">장부평가</option>
+        <option value="appraisal">탁상감정</option>
+      </select>
+    </div>
+    <div>
+      <label>평가 기준일</label>
+      <input id="evalDate" type="date">
+    </div>
+  </div>
+
+  <details>
+    <summary>공동주택일 때 (동·호)</summary>
+    <div class="row">
+      <div><label>동</label><input id="dongNm" placeholder="104"></div>
+      <div><label>호</label><input id="hoNm" placeholder="204"></div>
+    </div>
+  </details>
+
+  <button id="runBtn">평가 실행</button>
+</div>
+
+<div id="out"></div>
+
+<script>
+document.getElementById("evalDate").value = new Date().toISOString().slice(0,10);
+document.getElementById("runBtn").onclick = async () => {
+  const q = document.getElementById("q").value.trim();
+  if (!q) { alert("주소 입력"); return; }
+  const body = {
+    q,
+    evalDate: document.getElementById("evalDate").value,
+    apt: {
+      dongNm: document.getElementById("dongNm").value.trim(),
+      hoNm: document.getElementById("hoNm").value.trim(),
+    },
+  };
+  const out = document.getElementById("out");
+  out.innerHTML = '<div class="card">평가 중…</div>';
+  const t0 = Date.now();
+  try {
+    const r = await fetch("/v1/eval/run", { method: "POST", headers: {"content-type":"application/json"}, body: JSON.stringify(body) });
+    const j = await r.json();
+    const elapsed = ((Date.now()-t0)/1000).toFixed(2);
+    if (!j.ok) {
+      out.innerHTML = '<div class="card"><span class="status err">실패</span> ' + (j.error||"") + ' (' + elapsed + 's)</div>';
+      return;
+    }
+    const d = j.data;
+    const v = d.valuation;
+    out.innerHTML = `
+      <div class="card">
+        <span class="status ok">완료 (${elapsed}s)</span>
+        <p><b>${d.resolved.road_addr || d.resolved.jibun_addr || d.resolved.pnu}</b></p>
+        <p>PNU: ${d.resolved.pnu} / 자산유형: <b>${d.classification.asset_type}</b></p>
+      </div>
+      <div class="card">
+        <h3>평가 결과</h3>
+        <table>
+          <tr><td>적용 산식</td><td>${v.method}</td></tr>
+          <tr><td>시가 평가액</td><td class="num"><b>${(v.fair_value||0).toLocaleString("ko-KR")} 원</b></td></tr>
+          ${v.basis_value ? `<tr><td>보충적평가(공시)</td><td class="num">${v.basis_value.toLocaleString("ko-KR")} 원</td></tr>` : ""}
+        </table>
+        ${(v.notes||[]).map(n=>`<p style="color:#666;font-size:12px;margin-top:4px">${n}</p>`).join("")}
+      </div>
+      <details><summary>세부 산출 (JSON)</summary><pre>${JSON.stringify(d, null, 2)}</pre></details>
+    `;
+  } catch (e) {
+    out.innerHTML = '<div class="card"><span class="status err">예외</span> ' + e.message + '</div>';
+  }
+};
+</script>
+</body>
+</html>

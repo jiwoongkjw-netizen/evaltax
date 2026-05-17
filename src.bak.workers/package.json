@@ -1,0 +1,21 @@
+{
+  "name": "evaltax",
+  "version": "0.1.0",
+  "private": true,
+  "description": "평가·예상양도세 통합 시스템 (탁상감정 + 증여·양도·취득세 시뮬레이션). api-hub 클라이언트.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "d1:create": "wrangler d1 create evaltax-db",
+    "d1:migrate:local": "wrangler d1 migrations apply evaltax-db --local",
+    "d1:migrate:remote": "wrangler d1 migrations apply evaltax-db --remote",
+    "d1:export": "wrangler d1 export evaltax-db --remote --output=backup/evaltax-db.sql",
+    "r2:create": "wrangler r2 bucket create evaltax-assets",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260413.1",
+    "typescript": "^6.0.2",
+    "wrangler": "^4.82.2"
+  }
+}

@@ -1,0 +1,15 @@
+node_modules/
+.wrangler/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+dist/
+build/
+installer/
+__pycache__/
+*.pyc
+*.spec
+*.log
+.DS_Store
+backup/
